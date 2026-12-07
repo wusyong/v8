@@ -26,8 +26,11 @@ Code changes are marked with `machopo:` comments.
   `include/v8-machopo.h` (in a header of its own, so that changing it rebuilds
   only what includes it), and:
   - `src/heap/cppgc-js/cpp-heap.{h,cc}`: a `CppHeap` holds the embedder's
-    `machopo::EmbedderMarking`, started with a major GC's marking
-    (`InitializeMarking`), advanced in each of V8's steps after cppgc's
+    `machopo::EmbedderMarking`, initialized in `InitializeMarking` (`Initialize`,
+    so V8 can create locals and hand over root wrappers without starting
+    background threads before V8 creates per-context marking worklists, barriers
+    and traced handles; 2026-12-08) and started in `StartMarking` (`Start`),
+    advanced in each of V8's steps after cppgc's
     with what the step leaves (V8's main thread's handed objects published
     first: with `--single-threaded-gc` V8 shares none of that thread's
     work), asked whether it is done (`IsMarkingDone`), and ended in the

@@ -44,7 +44,20 @@ class EmbedderMarking {
  public:
   virtual ~EmbedderMarking() = default;
 
-  /** A major GC's marking starts. */
+  /**
+   * A major GC's marking initializes (`CppHeap::InitializeMarking`): V8 may
+   * create locals (`NewLocal`) and hand over objects from this point on, but
+   * V8's marking worklists, barriers and traced handles are not ready yet, so
+   * the embedder must not start background marking threads or construct a
+   * `TracedMarker` until `Start()`.
+   */
+  virtual void Initialize() = 0;
+
+  /**
+   * A major GC's marking starts (`CppHeap::StartMarking`): V8's marking
+   * worklists, barriers and traced handles are initialized and concurrent
+   * embedder marking may now run.
+   */
   virtual void Start() = 0;
 
   /**

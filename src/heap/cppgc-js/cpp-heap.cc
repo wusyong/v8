@@ -841,12 +841,13 @@ void CppHeap::InitializeMarking(
   marker_ = std::make_unique<UnifiedHeapMarker>(
       isolate_ ? isolate()->heap() : nullptr, AsBase(), schedule,
       platform_.get(), marking_config);
-  // machopo: the embedder heap marks with major GCs, from now on: V8 makes its
-  // marking states, each with the embedder heap's local, before it starts
-  // ours (StartMarking).
+  // machopo: initialize the embedder heap's marking with major GCs so V8 can
+  // take its locals (`NewLocal`) and hand over root wrappers before
+  // `StartMarking`; concurrent marking starts in `StartMarking` once V8's
+  // worklists, barriers and traced handles are ready.
   embedder_marking_started_ =
       embedder_marking_ && *collection_type_ == CollectionType::kMajor;
-  if (embedder_marking_started_) embedder_marking_->Start();
+  if (embedder_marking_started_) embedder_marking_->Initialize();
 }
 
 namespace {
@@ -872,6 +873,9 @@ void CppHeap::StartMarking() {
         GetV8MarkingWorklists(isolate_, *collection_type_));
   }
   marker_->StartMarking();
+  // machopo: start the embedder heap's concurrent marking only now, once V8's
+  // marking worklists, barriers and traced handles are initialized.
+  if (embedder_marks()) embedder_marking_->Start();
   marking_done_ = false;
 }
 
